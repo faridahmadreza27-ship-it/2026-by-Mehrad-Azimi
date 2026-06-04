@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>سیستم مدیریت تورنمنت</title>
+    <style>
+        /* یک استایل بسیار ساده و اولیه فقط برای اینکه کادرها و دکمه‌ها خوانا باشند */
+        body { font-family: Tahoma, Arial, sans-serif; margin: 20px; background-color: #f4f4f9; color: #333; }
+        h1, h2 { color: #2c3e50; }
+        .section { background: white; padding: 15px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        button { padding: 6px 12px; margin: 5px; cursor: pointer; background-color: #3498db; color: white; border: none; border-radius: 4px; }
+        button:hover { background-color: #2980b9; }
+        input, select { padding: 6px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: right; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <h1>پنل مدیریت تورنمنت و مزایده سکه</h1>
+    <p style="color: red;">توجه: با رفرش کردن صفحه، تمام اطلاعات پاک خواهند شد (طبق قوانین سیستم).</p>
+
+    <div class="section">
+        <h2>۱. ثبت نام بازیکنان جدید</h2>
+        <input type="text" id="playerNameInput" placeholder="نام بازیکن مثلاً علی">
+        <button onclick="uiRegisterPlayer()">ثبت نام بازیکن</button>
+        <div id="playersList" style="margin-top: 100px; font-weight: bold;">بازیکنان فعال: هنوز بازیکنی ثبت نشده</div>
+    </div>
+
+    <div class="section">
+        <h2>۲. ثبت خرید تیم (مزایده / بانک)</h2>
+        <select id="auctionPlayerSelect"><option value="">انتخاب بازیکن</option></select>
+        <select id="auctionTeamSelect"><option value="">انتخاب تیم</option></select>
+        <input type="number" id="auctionPriceInput" placeholder="قیمت نهایی سکه">
+        <button onclick="uiBuyFromAuction()">ثبت مالکیت در مزایده</button>
+        <button onclick="uiBuyFromBank()" style="background-color: #27ae60;">خرید تیم آزاد از بانک (قیمت پایه)</button>
+    </div>
+
+    <div class="section">
+        <h2>۳. ثبت امتیاز بازی‌ها، صعودها و بونوس‌ها</h2>
+        <select id="actionTeamSelect"><option value="">انتخاب تیم</option></select>
+        
+        <hr>
+        <p><strong>نتایج مسابقات:</strong></p>
+        <button onclick="uiAwardMatch('win')">ثبت برد (۵ سکه)</button>
+        <button onclick="uiAwardMatch('draw')">ثبت تساوی (۲ سکه)</button>
+        
+        <hr>
+        <p><strong>مراحل صعود (حذفی):</strong></p>
+        <select id="stageSelect">
+            <option value="1/16">یک‌شانزدهم (۵ سکه)</option>
+            <option value="1/8">یک‌هشتم (۱۰ سکه)</option>
+            <option value="1/4">یک‌چهارم (۱۵ سکه)</option>
+            <option value="semi-final">نیمه‌نهایی (۲۰ سکه)</option>
+            <option value="final">فینال (۲۵ سکه)</option>
+            <option value="champion">قهرمانی (۳۰ سکه)</option>
+            <option value="third-place">برنده رده‌بندی (۱۰ سکه)</option>
+        </select>
+        <button onclick="uiAwardStage()">ثبت پاداش صعود</button>
+
+        <hr>
+        <p><strong>بونوس‌های ویژه:</strong></p>
+        <select id="bonusSelect">
+            <option value="golden-boot">کفش طلا (۱۵ سکه)</option>
+            <option value="iron-wall">دیوار آهنین (۱۰ سکه)</option>
+            <option value="golden-team">تیم طلایی - ۳ برد گروهی (۱۰ سکه)</option>
+            <option value="giant-killer">غول‌کُش (۱۰ سکه)</option>
+        </select>
+        <button onclick="uiAwardBonus()">اعطای بونوس ویژه</button>
+    </div>
+
+    <div class="section">
+        <h2>۴. بازار نقل و انتقالات</h2>
+        <p><strong>حالت الف) فروش یا خرید با سکه:</strong></p>
+        <select id="marketSellerSelect"><option value="">فروشنده (مالک فعلی)</option></select>
+        <select id="marketBuyerSelect"><option value="">خریدار</option></select>
+        <select id="marketTeamSelect"><option value="">تیم مورد معامله</option></select>
+        <input type="number" id="marketPriceInput" placeholder="قیمت سکه جابجایی">
+        <button onclick="uiTransferTeam()" style="background-color: #e67e22;">ثبت معامله تیمی</button>
+
+        <hr>
+        <p><strong>حالت ب) معاوضه دو تیم با یکدیگر:</strong></p>
+        <select id="swapPlayerA"><option value="">بازیکن اول</option></select>
+        <select id="swapTeamA"><option value="">تیم اول</option></select>
+        <span style="font-weight: bold;">🔄 معاوضه با </span>
+        <select id="swapPlayerB"><option value="">بازیکن دوم</option></select>
+        <select id="swapTeamB"><option value="">تیم دوم</option></select>
+        <input type="number" id="swapExtraCoins" placeholder="سکه سر داده شده از اولی به دومی (اختیاری)" value="0">
+        <button onclick="uiSwapTeams()" style="background-color: #9b59b6;">ثبت معاوضه دو تیم</button>
+    </div>
+
+    <div class="section">
+        <h2>۵. جدول رتبه‌بندی نهایی (به‌روزرسانی آنی)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>رتبه</th>
+                    <th>نام بازیکن</th>
+                    <th>کل دارایی (سکه)</th>
+                </tr>
+            </thead>
+            <tbody id="standingsTableBody">
+                <tr>
+                    <td colspan="3" style="text-align: center;">هنوز بازیکنی وارد نشده است.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>گزارش زنده‌ی سیستم (Log)</h2>
+        <div id="systemLog" style="background: #222; color: #fff; padding: 10px; font-family: monospace; height: 150px; overflow-y: auto; border-radius: 4px;">
+            سیستم آماده کار است...
+        </div>
+    </div>
+
+
+    <script>
+        // دیتابیس و ساختار داده‌های اولیه بازی
+        let players = {};
+        let teamOwnership = {};
+
+        const TEAMS_DATABASE = {
+            1: { name: "فرانسه", level: 1, basePrice: 35 }, 2: { name: "اسپانیا", level: 1, basePrice: 35 }, 3: { name: "آرژانتین", level: 1, basePrice: 35 }, 4: { name: "انگلیس", level: 1, basePrice: 35 }, 5: { name: "پرتغال", level: 1, basePrice: 35 }, 6: { name: "برزیل", level: 1, basePrice: 35 },
+            7: { name: "هلند", level: 2, basePrice: 25 }, 8: { name: "مراکش", level: 2, basePrice: 25 }, 9: { name: "بلژیک", level: 2, basePrice: 25 }, 10: { name: "آلمان", level: 2, basePrice: 25 }, 11: { name: "کرواسی", level: 2, basePrice: 25 },
+            12: { name: "کلمبیا", level: 3, basePrice: 15 }, 13: { name: "سنگال", level: 3, basePrice: 15 }, 14: { name: "مکزیک", level: 3, basePrice: 15 }, 15: { name: "آمریکا", level: 3, basePrice: 15 }, 16: { name: "اروگوئه", level: 3, basePrice: 15 }, 17: { name: "ژاپن", level: 3, basePrice: 15 }, 18: { name: "سوئیس", level: 3, basePrice: 15 },
+            19: { name: "ایران", level: 4, basePrice: 10 }, 20: { name: "ترکیه", level: 4, basePrice: 10 }, 21: { name: "نروژ", level: 4, basePrice: 10 }, 22: { name: "اکوادور", level: 4, basePrice: 10 }, 23: { name: "اتریش", level: 4, basePrice: 10 }, 24: { name: "کره جنوبی", level: 4, basePrice: 10 }, 25: { name: "استرالیا", level: 4, basePrice: 10 }, 26: { name: "الجزایر", level: 4, basePrice: 10 }, 27: { name: "مصر", level: 4, basePrice: 10 }, 28: { name: "کانادا", level: 4, basePrice: 10 }, 40: { name: "سوئد", level: 4, basePrice: 10 },
+            29: { name: "پاناما", level: 5, basePrice: 5 }, 30: { name: "ساحل عاج", level: 5, basePrice: 5 }, 31: { name: "پاراگوئه", level: 5, basePrice: 5 }, 32: { name: "جمهوری چک", level: 5, basePrice: 5 }, 33: { name: "اسکاتلند", level: 5, basePrice: 5 }, 34: { name: "تونس", level: 5, basePrice: 5 }, 35: { name: "کنگو", level: 5, basePrice: 5 }, 36: { name: "ازبکستان", level: 5, basePrice: 5 }, 37: { name: "قطر", level: 5, basePrice: 5 },
+            38: { name: "عراق", level: 6, basePrice: 2 }, 39: { name: "آفریقای جنوبی", level: 6, basePrice: 2 }, 41: { name: "عربستان", level: 6, basePrice: 2 }, 42: { name: "اردن", level: 6, basePrice: 2 }, 43: { name: "بوسنی", level: 6, basePrice: 2 }, 44: { name: "کیپ ورد", level: 6, basePrice: 2 }, 45: { name: "غنا", level: 6, basePrice: 2 }, 46: { name: "کوراسائو", level: 6, basePrice: 2 }, 47: { name: "هائیتی", level: 6, basePrice: 2 }, 48: { name: "نیوزیلند", level: 6, basePrice: 2 }
+        };
+
+        // مقداردهی اولیه مالکیت تیم‌ها
+        for (let id in TEAMS_DATABASE) { teamOwnership[id] = null; }
+
+        // مقداردهی اولیه لیست تیم‌ها در منوهای کشویی صفحه
+        window.onload = function() {
+            initTeamDropdowns();
+        };
+
+        function initTeamDropdowns() {
+            const dropdowns = ['auctionTeamSelect', 'actionTeamSelect', 'marketTeamSelect', 'swapTeamA', 'swapTeamB'];
+            dropdowns.forEach(id => {
+                let select = document.getElementById(id);
+                select.innerHTML = `<option value="">انتخاب تیم...</option>`;
+                for (let key in TEAMS_DATABASE) {
+                    let opt = document.createElement('option');
+                    opt.value = key;
+                    opt.innerHTML = `${TEAMS_DATABASE[key].name} (سطح ${TEAMS_DATABASE[key].level} - پایه:${TEAMS_DATABASE[key].basePrice})`;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        function updatePlayerDropdowns() {
+            const dropdowns = ['auctionPlayerSelect', 'marketSellerSelect', 'marketBuyerSelect', 'swapPlayerA', 'swapPlayerB'];
+            dropdowns.forEach(id => {
+                let select = document.getElementById(id);
+                let selectedVal = select.value;
+                select.innerHTML = `<option value="">انتخاب بازیکن...</option>`;
+                Object.keys(players).forEach(name => {
+                    let opt = document.createElement('option');
+                    opt.value = name;
+                    opt.innerHTML = name;
+                    select.appendChild(opt);
+                });
+                select.value = selectedVal; // حفظ مقدار انتخاب شده قبلی در صورت امکان
+            });
+        }
+
+        function logToSystem(message) {
+            let logDiv = document.getElementById('systemLog');
+            logDiv.innerHTML += "<br>> " + message;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStandingsUI() {
+            let standings = Object.keys(players).map(name => {
+                return { name: name, totalCoins: players[name].coins };
+            });
+            standings.sort((a, b) => b.totalCoins - a.totalCoins);
+
+            let tbody = document.getElementById('standingsTableBody');
+            if (standings.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align: center;">هنوز بازیکنی وارد نشده است.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = "";
+            standings.forEach((p, index) => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td>${index + 1}</td><td>${p.name}</td><td>${p.totalCoins} سکه</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // توابع UI متصل به منطق بازی
+        function uiRegisterPlayer() {
+            let name = document.getElementById('playerNameInput').value.trim();
+            if (!name) return alert("نام بازیکن را وارد کنید.");
+            if (players[name]) return alert("این بازیکن قبلاً ثبت شده است.");
+
+            players[name] = { coins: 100 };
+            document.getElementById('playerNameInput').value = "";
+            
+            document.getElementById('playersList').innerHTML = "بازیکنان فعال: " + Object.keys(players).join(' ، ');
+            updatePlayerDropdowns();
+            updateStandingsUI();
+            logToSystem(`بازیکن جدید [ ${name} ] با ۱۰۰ سکه وارد بازی شد.`);
+        }
+
+        function uiBuyFromAuction() {
+            let player = document.getElementById('auctionPlayerSelect').value;
+            let teamId = document.getElementById('auctionTeamSelect').value;
+            let price = parseInt(document.getElementById('auctionPriceInput').value);
+
+            if (!player || !teamId || isNaN(price)) return alert("لطفاً همه فیلدهای مزایده را پر کنید.");
+            if (players[player].coins < price) return alert("خطا: بودجه بازیکن کافی نیست!");
+            if (teamOwnership[teamId] !== null) return alert(`خطا: این تیم قبلاً توسط ${teamOwnership[teamId]} خریداری شده!`);
+
+            players[player].coins -= price;
+            teamOwnership[teamId] = player;
+
+            updateStandingsUI();
+            logToSystem(`[مزایده]: تیم ${TEAMS_DATABASE[teamId].name} به قیمت ${price} سکه به مالکیت [ ${player} ] درآمد.`);
+        }
+
+        function uiBuyFromBank() {
+            let player = document.getElementById('auctionPlayerSelect').value;
+            let teamId = document.getElementById('auctionTeamSelect').value;
+
+            if (!player || !teamId) return alert("لطفاً بازیکن و تیم را انتخاب کنید.");
+            if (teamOwnership[teamId] !== null) return alert(`خطا: این تیم آزاد نیست! مالک آن ${teamOwnership[teamId]} است.`);
+
+            let basePrice = TEAMS_DATABASE[teamId].basePrice;
+            if (players[player].coins < basePrice) return alert("خطا: سکه شما برای خرید از بانک کافی نیست.");
+
+            players[player].coins -= basePrice;
+            teamOwnership[teamId] = player;
+
+            updateStandingsUI();
+            logToSystem(`[خرید از بانک]: تیم آزاد ${TEAMS_DATABASE[teamId].name} با قیمت پایه ${basePrice} سکه توسط [ ${player} ] خریداری شد.`);
+        }
+
+        function uiAwardMatch(result) {
+            let teamId = document.getElementById('actionTeamSelect').value;
+            if (!teamId) return alert("لطفاً تیمی که بازی کرده را انتخاب کنید.");
+
+            let owner = teamOwnership[teamId];
+            if (!owner) {
+                logToSystem(`مسابقه تیم ${TEAMS_DATABASE[teamId].name} ثبت شد اما چون مالکی ندارد، سکه‌ای به کسی نرسید.`);
+                return;
+            }
+
+            let reward = (result === 'win') ? 5 : 2;
+            players[owner].coins += reward;
+
+            updateStandingsUI();
+            logToSystem(`[نتیجه بازی]: تیم ${TEAMS_DATABASE[teamId].name} مسابقه را با نتیجه (${result === 'win' ? 'برد' : 'تساوی'}) تمام کرد. ${reward} سکه به [ ${owner} ] اضافه شد.`);
+        }
+
+        function uiAwardStage() {
+            let teamId = document.getElementById('actionTeamSelect').value;
+            let stage = document.getElementById('stageSelect').value;
+            if (!teamId) return alert("لطفاً تیم را انتخاب کنید.");
+
+            let owner = teamOwnership[teamId];
+            if (!owner) return alert("این تیم مالکی ندارد؛ پاداش صعود به کسی تعلق نمی‌گیرد.");
+
+            const stageRewards = { "1/16": 5, "1/8": 10, "1/4": 15, "semi-final": 20, "final": 25, "champion": 30, "third-place": 10 };
+            let reward = stageRewards[stage];
+
+            players[owner].coins += reward;
+            updateStandingsUI();
+            logToSystem(`[صعود حذفی]: تیم ${TEAMS_DATABASE[teamId].name} به مرحله ${stage} صعود کرد. ${reward} سکه به مالک فعلی [ ${owner} ] پرداخت شد.`);
+        }
+
+        function uiAwardBonus() {
+            let teamId = document.getElementById('actionTeamSelect').value;
+            let bonus = document.getElementById('bonusSelect').value;
+            if (!teamId) return alert("لطفاً تیم را انتخاب کنید.");
+
+            let owner = teamOwnership[teamId];
+            if (!owner) return alert("این تیم مالکی ندارد؛ بونوس به کسی تعلق نمی‌گیرد.");
+
+            let reward = (bonus === 'golden-boot') ? 15 : 10;
+            players[owner].coins += reward;
+
+            updateStandingsUI();
+            logToSystem(`[بونوس ویژه]: بونوس [${bonus}] برای تیم ${TEAMS_DATABASE[teamId].name} فعال شد. ${reward} سکه به مالک فعلی [ ${owner} ] رسید.`);
+        }
+
+        function uiTransferTeam() {
+            let seller = document.getElementById('marketSellerSelect').value;
+            let buyer = document.getElementById('marketBuyerSelect').value;
+            let teamId = document.getElementById('marketTeamSelect').value;
+            let price = parseInt(document.getElementById('marketPriceInput').value);
+
+            if (!seller || !buyer || !teamId || isNaN(price)) return alert("همه فیلدهای نقل و انتقال را کامل کنید.");
+            if (teamOwnership[teamId] !== seller) return alert(`خطا: تیم انتخاب شده در مالکیت فروشنده (${seller}) نیست!`);
+            if (players[buyer].coins < price) return alert(`خطا: خریدار (${buyer}) سکه کافی ندارد!`);
+
+            players[buyer].coins -= price;
+            players[seller].coins += price;
+            teamOwnership[teamId] = buyer; // مالکیت عوض شد، امتیازهای قبلی دست نخورده موند
+
+            updateStandingsUI();
+            logToSystem(`[نقل و انتقال]: [ ${buyer} ] تیم ${TEAMS_DATABASE[teamId].name} را از [ ${seller} ] به قیمت ${price} سکه خرید. (امتیازات قبلی پیش فروشنده ماند)`);
+        }
+
+        function uiSwapTeams() {
+            let playerA = document.getElementById('swapPlayerA').value;
+            let teamA = document.getElementById('swapTeamA').value;
+            let playerB = document.getElementById('swapPlayerB').value;
+            let teamB = document.getElementById('swapTeamB').value;
+            let extraCoins = parseInt(document.getElementById('swapExtraCoins').value) || 0;
+
+            if (!playerA || !teamA || !playerB || !teamB) return alert("لطفاً هر دو بازیکن و هر دو تیم را انتخاب کنید.");
+            if (teamOwnership[teamA] !== playerA) return alert(`خطا: تیم اول متعلق به ${playerA} نیست.`);
+            if (teamOwnership[teamB] !== playerB) return alert(`خطا: تیم دوم متعلق به ${playerB} نیست.`);
+            if (extraCoins > 0 && players[playerA].coins < extraCoins) return alert(`خطا: بازیکن ${playerA} سکه کافی برای سر دادن ندارد.`);
+
+            if (extraCoins > 0) {
+                players[playerA].coins -= extraCoins;
+                players[playerB].coins += extraCoins;
+            }
+
+            teamOwnership[teamA] = playerB;
+            teamOwnership[teamB] = playerA;
+
+            updateStandingsUI();
+            logToSystem(`[معاوضه]: [ ${playerA} ] و [ ${playerB} ] تیم‌های ${TEAMS_DATABASE[teamA].name} و ${TEAMS_DATABASE[teamB].name} را معاوضه کردند. (با ${extraCoins} سکه جابجایی)`);
+        }
+    </script>
+</body>
+</html>
